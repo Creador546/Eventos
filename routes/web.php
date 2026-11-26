@@ -22,6 +22,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/', [AuthController::class, 'showLogin'])->name('login');
     Route::get('/login', [AuthController::class, 'showLogin']);
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -44,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/eventos/{id}', [EventoController::class, 'show'])->name('eventos.show');
     Route::post('/eventos', [EventoController::class, 'store'])->name('eventos.store');
     Route::put('/eventos/{id}', [EventoController::class, 'update'])->name('eventos.update');
+    Route::delete('/eventos/{id}', [EventoController::class, 'destroy'])->name('eventos.destroy');
     
  // Inscripciones 
 

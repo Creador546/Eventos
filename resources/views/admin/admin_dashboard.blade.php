@@ -533,59 +533,69 @@
       @csrf
       <div id="putMethodSlot"></div>
 
+      @if ($errors->any())
+        <div class="rounded-lg bg-error-container text-on-error-container px-4 py-3 text-body-sm">
+          <p class="font-semibold mb-1">Revisa los siguientes campos:</p>
+          <ul class="list-disc list-inside space-y-0.5">
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
+
       <div>
-        <label class="block font-label-sm text-label-sm text-on-surface mb-1">Nombre del evento</label>
-        <input id="evNombre" name="nombre" type="text" required class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+        <label for="evNombre" class="block font-label-sm text-label-sm text-on-surface mb-1">Nombre del evento</label>
+        <input id="evNombre" name="nombre" value="{{ old('nombre') }}" type="text" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface mb-1">Categoría</label>
+          <label for="evCategoria" class="block font-label-sm text-label-sm text-on-surface mb-1">Categoría</label>
           <select id="evCategoria" name="id_categoria" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
             <option value="">Selecciona una categoría</option>
             @foreach ($listaCategorias as $cat)
               @php $catId = $cat->id_categoria ?? $cat->id; @endphp
-              <option value="{{ $catId }}">{{ $cat->nombre }}</option>
+              <option value="{{ $catId }}" @selected((string) old('id_categoria') === (string) $catId)>{{ $cat->nombre }}</option>
             @endforeach
           </select>
         </div>
-        <div>
-          <label class="block font-label-sm text-label-sm text-on-surface mb-1">Cupo máximo</label>
-          <input id="evCupo" name="cupo" type="number" min="1" value="50" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
-        </div>
 
-        
+        <div>
+          <label for="evCupo" class="block font-label-sm text-label-sm text-on-surface mb-1">Cupo máximo</label>
+          <input id="evCupo" name="cupo" type="number" min="1" value="{{ old('cupo', 50) }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
       </div>
 
       <div>
         <label for="evEstado" class="block font-label-sm text-label-sm text-on-surface mb-1">Estado</label>
         <select id="evEstado" name="estado" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
-          <option value="Activo">Activo</option>
-          <option value="Inactivo">Inactivo</option>
-          <option value="Finalizado">Finalizado</option>
-          <option value="Cancelado">Cancelado</option>
+          @foreach (['Activo', 'Inactivo', 'Finalizado', 'Cancelado'] as $estadoOption)
+            <option value="{{ $estadoOption }}" @selected(old('estado', 'Activo') === $estadoOption)>{{ $estadoOption }}</option>
+          @endforeach
         </select>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface mb-1">Fecha</label>
-          <input id="evFecha" name="fecha" type="date" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+          <label for="evFecha" class="block font-label-sm text-label-sm text-on-surface mb-1">Fecha</label>
+          <input id="evFecha" name="fecha" type="date" value="{{ old('fecha') }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
         </div>
+
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface mb-1">Hora</label>
-          <input id="evHora" name="hora" type="time" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+          <label for="evHora" class="block font-label-sm text-label-sm text-on-surface mb-1">Hora</label>
+          <input id="evHora" name="hora" type="time" value="{{ old('hora') }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
         </div>
       </div>
 
       <div>
-        <label class="block font-label-sm text-label-sm text-on-surface mb-1">Ubicación</label>
-        <input id="evUbicacion" name="lugar" type="text" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+        <label for="evUbicacion" class="block font-label-sm text-label-sm text-on-surface mb-1">Ubicación</label>
+        <input id="evUbicacion" name="lugar" type="text" value="{{ old('lugar') }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
       </div>
 
       <div>
-        <label class="block font-label-sm text-label-sm text-on-surface mb-1">Descripción</label>
-        <textarea id="evDescripcion" name="descripcion" rows="3" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+        <label for="evDescripcion" class="block font-label-sm text-label-sm text-on-surface mb-1">Descripción</label>
+        <textarea id="evDescripcion" name="descripcion" rows="3" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">{{ old('descripcion') }}</textarea>
       </div>
 
       <div class="pt-2 flex justify-end gap-2">
@@ -595,6 +605,18 @@
     </form>
   </div>
 </div>
+
+@if ($errors->any())
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('modalEventoAdmin');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    });
+  </script>
+@endif
 
   <script src="{{ asset('js/admin-eventos.js') }}"></script>
 </body>

@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Evento;
 use App\Models\Inscripcion;
-use Illuminate\View\View;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
+
 class EventoController extends Controller
 {
     public function index(): View
@@ -52,30 +53,24 @@ class EventoController extends Controller
         return view('eventos.mostrar_evento', compact('evento'));
     }
 
-public function store(Request $request)
+    public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'id_categoria' => ['nullable', 'exists:categorias,id_categoria'],
-            'cupo' => ['nullable', 'integer', 'min:1'],
-            'fecha' => ['nullable', 'date'],
-            'hora' => ['nullable', 'date_format:H:i'],
-            'lugar' => ['nullable', 'string', 'max:255'],
-            'descripcion' => ['nullable', 'string'],
-            'estado' => ['nullable', 'string', 'max:50'],
-        ]);
+        $validated = $request->validate(
+            $this->reglasEvento(),
+            $this->mensajesEvento()
+        );
 
         $usuario = auth()->user();
 
         Evento::create([
             'id_usuario_creador' => $usuario?->id_usuario ?? $usuario?->id,
-            'id_categoria' => $validated['id_categoria'] ?? null,
+            'id_categoria' => $validated['id_categoria'],
             'nombre' => $validated['nombre'],
             'descripcion' => $validated['descripcion'] ?? null,
-            'fecha' => $validated['fecha'] ?? null,
-            'hora' => $validated['hora'] ?? null,
+            'fecha' => $validated['fecha'],
+            'hora' => $validated['hora'],
             'lugar' => $validated['lugar'] ?? 'Campus Universitario',
-            'cupo_maximo' => $validated['cupo'] ?? 50,
+            'cupo_maximo' => $validated['cupo'],
             'estado' => $validated['estado'] ?? 'Activo',
         ]);
 
@@ -88,30 +83,72 @@ public function store(Request $request)
     {
         $evento = Evento::findOrFail($id);
 
-        $validated = $request->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'id_categoria' => ['nullable', 'exists:categorias,id_categoria'],
-            'cupo' => ['nullable', 'integer', 'min:1'],
-            'fecha' => ['nullable', 'date'],
-            'hora' => ['nullable', 'date_format:H:i'],
-            'lugar' => ['nullable', 'string', 'max:255'],
-            'descripcion' => ['nullable', 'string'],
-            'estado' => ['nullable', 'string', 'max:50'],
-        ]);
+        $validated = $request->validate(
+            $this->reglasEvento(),
+            $this->mensajesEvento()
+        );
 
         $evento->update([
-            'id_categoria' => $validated['id_categoria'] ?? $evento->id_categoria,
+            'id_categoria' => $validated['id_categoria'],
             'nombre' => $validated['nombre'],
             'descripcion' => $validated['descripcion'] ?? null,
-            'fecha' => $validated['fecha'] ?? null,
-            'hora' => $validated['hora'] ?? null,
+            'fecha' => $validated['fecha'],
+            'hora' => $validated['hora'],
             'lugar' => $validated['lugar'] ?? $evento->lugar,
-            'cupo_maximo' => $validated['cupo'] ?? $evento->cupo_maximo,
+            'cupo_maximo' => $validated['cupo'],
             'estado' => $validated['estado'] ?? $evento->estado,
         ]);
 
         return redirect()
             ->route('admin.dashboard')
             ->with('success', 'Evento actualizado correctamente.');
+    }
+
+    public function destroy(int $id)
+    {
+        $evento = Evento::findOrFail($id);
+
+        try {
+            $evento->delete();
+
+            return redirect()
+                ->route('admin.dashboard')
+                ->with('success', 'Evento eliminado correctamente.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()
+                ->route('admin.dashboard')
+                ->with('error', 'No se puede eliminar el evento porque tiene registros asociados (inscripciones, asistencias o certificados).');
+        }
+    }
+
+    private function reglasEvento(): array
+    {
+        return [
+            'nombre' => ['required', 'string', 'max:255'],
+            'id_categoria' => ['required', 'exists:categorias,id_categoria'],
+            'cupo' => ['required', 'integer', 'min:1'],
+            'fecha' => ['required', 'date'],
+            'hora' => ['required', 'date_format:H:i'],
+            'lugar' => ['nullable', 'string', 'max:255'],
+            'descripcion' => ['nullable', 'string'],
+            'estado' => ['nullable', 'string', 'max:50'],
+        ];
+    }
+
+    private function mensajesEvento(): array
+    {
+        return [
+            'nombre.required' => 'El nombre del evento es obligatorio.',
+            'nombre.max' => 'El nombre del evento no puede superar los 255 caracteres.',
+            'id_categoria.required' => 'Debes seleccionar una categoría.',
+            'id_categoria.exists' => 'La categoría seleccionada no es válida.',
+            'cupo.required' => 'El cupo máximo es obligatorio.',
+            'cupo.integer' => 'El cupo máximo debe ser un número entero.',
+            'cupo.min' => 'El cupo máximo debe ser de al menos 1.',
+            'fecha.required' => 'La fecha del evento es obligatoria.',
+            'fecha.date' => 'Ingresa una fecha válida.',
+            'hora.required' => 'La hora del evento es obligatoria.',
+            'hora.date_format' => 'La hora debe tener el formato HH:MM (por ejemplo, 14:30).',
+        ];
     }
 }
