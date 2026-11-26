@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <meta content="web_dashboard" name="shell-type">
@@ -11,6 +12,7 @@
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ asset('css/admin-eventos.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="https://cdn.tailwindcss.com"></script>
   <script id="tailwind-config">
     
@@ -452,12 +454,16 @@
                 </tr>
               </thead>
               <tbody id="participantsTableBody">
-                @foreach ($filas as $index =>$fila)
+                @foreach ($filas as $index => $fila)
                   @php
-                    $esPresente =$fila['presente'];
-                    $fondoFila =$index % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface-container-low/30';
+                    $esPresente = $fila['presente'];
+                    $fondoFila = $index % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface-container-low/30';
                   @endphp
-                  <tr class="fila-participante hover:bg-surface-container-lowest/80 transition-colors {{ $fondoFila }}" data-status="{{ $esPresente ? 'present' : 'absent' }}" data-student-id="{{ $fila['id_inscripcion'] }}">
+                  <tr class="fila-participante hover:bg-surface-container-lowest/80 transition-colors {{ $fondoFila }}"
+                      data-status="{{ $esPresente ? 'present' : 'absent' }}"
+                      data-student-id="{{ $fila['id_inscripcion'] }}"
+                      data-inscripcion-id="{{ $fila['id_inscripcion'] }}"
+                      data-usuario-registro="{{ auth()->user()->id_usuario ?? auth()->id() }}">
                     <td class="py-3 px-3 font-mono text-body-sm text-primary font-semibold whitespace-nowrap">
                       <span class="bg-surface-container-low px-2 py-1 rounded">{{ $fila['matricula'] }}</span>
                     </td>
@@ -507,6 +513,6 @@
     </main>
   </div>
 
-  <script src="{{ asset('js/asistencia-control.js') }}"></script>
+<script src="{{ asset('JS/asistencia-control.js') }}"></script>
 </body>
 </html>

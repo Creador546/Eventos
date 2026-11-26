@@ -1,4 +1,4 @@
-(() => {
+(() => {console.log('asistencia-control.js cargado');
   document.querySelectorAll('.barra-cupo').forEach((barra) => {
     const pct = Math.max(0, Math.min(100, Number(barra.dataset.porcentaje || 0)));
     barra.style.width = `${pct}%`;
@@ -14,7 +14,6 @@
     mainWrapper?.classList.toggle('pl-64');
   });
 
-  const filas = Array.from(document.querySelectorAll('.fila-participante'));
   const confirmedDisplay = document.getElementById('confirmedCountDisplay');
   const certificatesDisplay = document.getElementById('certificatesCountDisplay');
   const quorumDisplay = document.getElementById('quorumDisplay');
@@ -22,7 +21,16 @@
   const optPresent = document.getElementById('optPresent');
   const optAbsent = document.getElementById('optAbsent');
 
+  const searchInput = document.getElementById('studentSearchInput');
+  const clearSearchBtn = document.getElementById('clearSearchBtn');
+  const statusFilter = document.getElementById('statusFilter');
+
+  function obtenerFilas() {
+    return Array.from(document.querySelectorAll('.fila-participante'));
+  }
+
   function actualizarContadores() {
+    const filas = obtenerFilas();
     const total = filas.length;
     const presentes = filas.filter((tr) => tr.dataset.status === 'present').length;
     const pendientes = total - presentes;
@@ -71,29 +79,8 @@
     }
   }
 
-  document.querySelectorAll('.attendance-toggle').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const tr = btn.closest('.fila-participante');
-      if (!tr) return;
-      const nuevoEstado = tr.dataset.status !== 'present';
-      aplicarEstadoVisualFila(tr, nuevoEstado);
-      actualizarContadores();
-      filtrarFilas();
-    });
-  });
-
-  document.getElementById('markAllPresentBtn')?.addEventListener('click', () => {
-    filas.forEach((tr) => aplicarEstadoVisualFila(tr, true));
-    actualizarContadores();
-    filtrarFilas();
-  });
-
-  // Búsqueda y filtro
-  const searchInput = document.getElementById('studentSearchInput');
-  const clearSearchBtn = document.getElementById('clearSearchBtn');
-  const statusFilter = document.getElementById('statusFilter');
-
   function filtrarFilas() {
+    const filas = obtenerFilas();
     const query = (searchInput?.value || '').trim().toLowerCase();
     const filtro = statusFilter?.value || 'all';
 
@@ -110,6 +97,26 @@
     });
   }
 
+  // Alternar asistencia al hacer clic en cualquier botón .attendance-toggle
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.attendance-toggle');
+    if (!btn) return;
+
+    const tr = btn.closest('.fila-participante');
+    if (!tr) return;
+
+    const nuevoEstado = tr.dataset.status !== 'present';
+    aplicarEstadoVisualFila(tr, nuevoEstado);
+    actualizarContadores();
+    filtrarFilas();
+  });
+
+  document.getElementById('markAllPresentBtn')?.addEventListener('click', () => {
+    obtenerFilas().forEach((tr) => aplicarEstadoVisualFila(tr, true));
+    actualizarContadores();
+    filtrarFilas();
+  });
+
   searchInput?.addEventListener('input', filtrarFilas);
   statusFilter?.addEventListener('change', filtrarFilas);
   clearSearchBtn?.addEventListener('click', () => {
@@ -117,14 +124,70 @@
     filtrarFilas();
   });
 
-  // Notificación al guardar
+  // Guardar asistencia en la base de datos + notificación
   const toast = document.getElementById('saveNotification');
-  document.getElementById('saveAttendanceTopBtn')?.addEventListener('click', () => {
+  const saveBtn = document.getElementById('saveAttendanceTopBtn');
+  const csrfToken =
+    document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ||
+    document.querySelector('input[name="_token"]')?.value ||
+    '';
+
+  function mostrarToast(mensaje, esError = false) {
     if (!toast) return;
+    toast.textContent = mensaje;
+    toast.classList.toggle('bg-error-container', esError);
+    toast.classList.toggle('text-on-error-container', esError);
     toast.classList.add('toast-visible');
     setTimeout(() => {
       toast.classList.remove('toast-visible');
-    }, 2600);
+    }, 2800);
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    const filas = obtenerFilas();
+    if (filas.length === 0) return;
+
+    saveBtn.disabled = true;
+
+    try {
+      const peticiones = filas.map((tr) => {
+        const idInscripcion = tr.dataset.inscripcionId;
+        const idUsuarioRegistro = tr.dataset.usuarioRegistro;
+        const presente = tr.dataset.status === 'present' ? 1 : 0;
+
+        if (!idInscripcion || !idUsuarioRegistro) {
+          throw new Error('Falta id_inscripcion o id_usuario_registro en alguna fila.');
+        }
+
+        return fetch(`/asistencias/${idInscripcion}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify({
+            presente: Boolean(presente),
+            id_usuario_registro: Number(idUsuarioRegistro),
+          }),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.message || 'Error al guardar una asistencia.');
+          }
+          return res;
+        });
+      });
+
+      await Promise.all(peticiones);
+      mostrarToast('Asistencia guardada correctamente.');
+    } catch (error) {
+      console.error(error);
+      mostrarToast(error.message || 'No se pudo guardar la asistencia.', true);
+    } finally {
+      saveBtn.disabled = false;
+    }
   });
 
   actualizarContadores();
