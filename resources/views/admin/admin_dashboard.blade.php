@@ -114,7 +114,6 @@
 
     // Rutas disponibles según routes/web.php
     $tieneRutaInscritos = \Illuminate\Support\Facades\Route::has('eventos.inscritos');
-    $tieneRutaAsistencia = \Illuminate\Support\Facades\Route::has('eventos.asistencia');
 
     $urlStore = \Illuminate\Support\Facades\Route::has('eventos.store')
         ? route('eventos.store')
@@ -208,7 +207,7 @@
           <span class="material-symbols-outlined text-[24px]">menu</span>
         </button>
         <div class="flex items-center gap-space-sm">
-          <div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
+          <div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
             <span class="material-symbols-outlined text-[22px]">school</span>
           </div>
           <span class="font-headline-md text-headline-md text-primary tracking-tight">Plataforma de Eventos Académicos</span>
@@ -238,21 +237,23 @@
   </header>
 
   <!-- Barra lateral -->
-  <aside id="sidebarPanel" class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-container-highest z-40 flex flex-col justify-between py-space-md transition-transform duration-200">
+<aside id="sidebarPanel" class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-container-highest z-40 flex flex-col justify-between py-space-md transition-transform duration-200">
     <div class="flex flex-col gap-space-sm px-space-sm">
       <div class="px-space-md py-space-xs">
         <span class="font-caption text-caption text-on-surface-variant uppercase tracking-wider">Navegación Principal</span>
       </div>
       <nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg">
-        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary font-semibold transition-all" data-path="gestion-eventos" href="{{ route('admin.dashboard') }}">
+        <a class="flex items-center gap-2.5 px-space-md py-2.5 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary font-semibold transition-all" data-path="gestion-eventos" href="{{ route('admin.dashboard') }}">
           <span class="material-symbols-outlined text-[20px]">calendar_month</span>
           <span>Eventos</span>
         </a>
-        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="usuarios" href="#">
+
+        <a class="flex items-center gap-2.5 px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="usuarios" href="{{ route('usuarios.index') }}">
           <span class="material-symbols-outlined text-[20px]">group</span>
           <span>Usuarios</span>
         </a>
-        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="reportes" href="#">
+
+        <a class="flex items-center gap-2.5 px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="reportes" href="{{ route('admin.reportes.index') }}">
           <span class="material-symbols-outlined text-[20px]">analytics</span>
           <span>Reportes</span>
         </a>
@@ -262,15 +263,20 @@
     <div class="px-space-md pt-space-md border-t border-surface-container-highest">
       <div class="flex items-center gap-space-xs text-on-surface-variant">
         <span class="material-symbols-outlined text-[16px]">verified_user</span>
-        <span class="font-caption text-caption">Conexión Segura TLS 1.3</span>
+        <span class="font-caption text-caption">Portal Oficial Verificado</span>
       </div>
-      <p class="font-caption text-caption text-outline mt-1">© {{ date('Y') }} Portal de Congresos</p>
+      <p class="font-caption text-caption text-outline mt-1">© {{ date('Y') }} Plataforma de Eventos Académicos</p>
     </div>
   </aside>
 
   <!-- Contenido principal -->
   <div id="mainWrapper" class="pl-64 transition-all duration-200">
     <main class="relative pt-16 bg-surface min-h-screen w-full px-gutter py-space-lg">
+      <div class="flex items-center gap-space-xs text-on-surface-variant font-caption text-caption mb-space-sm">
+          <a href="{{ route('admin.dashboard') }}" class="hover:text-primary transition-colors">Administración</a>
+          <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+          <span class="font-semibold text-primary">Gestión de Eventos Académicos</span>
+      </div>
       <div class="flex flex-col w-full gap-space-lg">
         @if (session('success'))
           <div class="rounded-xl bg-surface-container-lowest border border-tertiary-fixed-dim px-space-md py-3 text-tertiary-container font-label-md flex items-center gap-2 shadow-sm">
@@ -283,11 +289,7 @@
         <div class="flex flex-col gap-space-lg">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
             <div class="flex flex-col gap-space-xs max-w-3xl">
-              <div class="flex items-center gap-space-xs text-primary font-caption text-caption tracking-wider uppercase">
-                <span class="material-symbols-outlined text-[16px]">school</span>
-                <span>Vicerrectorado de Investigación y Posgrado</span>
-              </div>
-              <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Gestión de Eventos Académicos</h1>
+              <h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">Gestión de Eventos Académicos</h1>
               <p class="font-body-md text-body-md text-on-surface-variant">Administra, supervisa aforos y gestiona la asistencia de congresos, seminarios y talleres universitarios.</p>
             </div>
 
@@ -361,7 +363,6 @@
               $esLleno = $card['estado_slug'] === 'completo';
               $esBorrador = $card['estado_slug'] === 'proximo';
               $urlInscritos = $tieneRutaInscritos ? route('eventos.inscritos', $card['id']) : '#';
-              $urlAsistencia = $tieneRutaAsistencia ? route('eventos.asistencia', $card['id']) : '#';
             @endphp
             <article
               class="tarjeta-evento bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden {{ $esBorrador ? 'opacity-95' : '' }}"
@@ -461,13 +462,6 @@
                     <span class="px-1.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-caption font-bold">{{ $card['inscritos'] }}</span>
                   </a>
 
-                  <a
-                    href="{{ $urlAsistencia }}"
-                    class="inline-flex items-center gap-space-xs px-3 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-sm text-label-sm shadow-sm transition-colors cursor-pointer"
-                  >
-                    <span class="material-symbols-outlined text-[16px] text-on-tertiary-container">check_circle</span>
-                    <span>Asistencia</span>
-                  </a>
                 </div>
 
                 <div class="flex items-center gap-space-xs">

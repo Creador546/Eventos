@@ -104,7 +104,7 @@
     <p>Por su participación en el evento académico:</p>
     <div class="evento">{{ $evento->nombre ?? 'Evento Académico' }}</div>
     <div class="pie">
-      Emitido el {{ now()->translatedFormat('d \d\e F \d\e Y') }} • Plataforma de Eventos Académicos
+      Emitido el {{ \Carbon\Carbon::parse($certificado->fecha_emision)->translatedFormat('d \d\e F \d\e Y') }} • Plataforma de Eventos Académicos
     </div>
   </div>
 </body>

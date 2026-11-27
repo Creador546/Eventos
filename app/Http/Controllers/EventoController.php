@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Evento;
 use App\Models\Inscripcion;
+use App\Services\EmisionCertificados;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -98,6 +99,8 @@ class EventoController extends Controller
             'cupo_maximo' => $validated['cupo'],
             'estado' => $validated['estado'] ?? $evento->estado,
         ]);
+
+        app(EmisionCertificados::class)->emitirParaEvento($evento);
 
         return redirect()
             ->route('admin.dashboard')

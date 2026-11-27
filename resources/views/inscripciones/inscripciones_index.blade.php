@@ -203,6 +203,21 @@
           </div>
         </div>
 
+          {{-- Alertas de sesión (éxito / error al anular inscripciones) --}}
+          @if (session('success'))
+            <div class="mt-space-md px-space-md py-space-sm rounded-lg bg-tertiary-container/30 text-on-surface border border-tertiary-container/50 flex items-center gap-space-sm font-body-md text-body-md">
+              <span class="material-symbols-outlined text-[20px] text-tertiary">check_circle</span>
+              <span>{{ session('success') }}</span>
+            </div>
+          @endif
+
+          @if (session('error'))
+            <div class="mt-space-md px-space-md py-space-sm rounded-lg bg-error-container/30 text-on-error-container border border-error/30 flex items-center gap-space-sm font-body-md text-body-md">
+              <span class="material-symbols-outlined text-[20px] text-error">error</span>
+              <span>{{ session('error') }}</span>
+            </div>
+          @endif
+
         <!-- SECTION 1: MIS INSCRIPCIONES -->
         <section class="flex flex-col gap-space-md mb-space-xl">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
@@ -330,39 +345,6 @@
           </div>
         </section>
 
-        <!-- SECTION 2: MIS CERTIFICADOS -->
-        <section class="flex flex-col gap-space-md pb-space-lg">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
-            <div class="flex items-center gap-space-sm">
-              <h2 class="font-headline-md text-headline-md text-primary">Mis certificados</h2>
-              <span class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
-                2 certificados emitidos
-              </span>
-            </div>
-          </div>
-
-          <p class="font-body-md text-body-md text-on-surface-variant max-w-4xl -mt-space-xs">
-            Acreditaciones oficiales generadas con firma digital institucional tras haber completado satisfactoriamente el evento.
-          </p>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md mt-space-xs">
-            <article class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow relative overflow-hidden">
-              <div class="absolute -right-4 -bottom-4 text-surface-container-high/40 pointer-events-none">
-                <span class="material-symbols-outlined text-[140px] leading-none select-none">verified_user</span>
-              </div>
-              <div class="flex flex-col gap-space-sm relative z-10">
-                <div class="flex flex-wrap items-center justify-between gap-space-xs">
-                  <span class="inline-flex items-center px-space-sm py-0.5 rounded font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant uppercase tracking-wider">
-                    Jornadas
-                  </span>
-                  <span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded font-label-sm text-label-sm bg-tertiary-container text-on-tertiary">
-                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                    Asistencia Verificada &amp; Aprobado
-                  </span>
-                </div>
-                <h3 class="font-headline-md text-headline-md text-on-surface mt-space-xs">
-                  Jornadas de Innovación Tecnológica y Emprendimiento Digital 2024
-                </h3>
                 <section class="flex flex-col gap-space-md pb-space-lg">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
     <div class="flex items-center gap-space-sm">
@@ -435,66 +417,6 @@
            </div>
         @endforelse
          </div>
-        </section>
-                <div class="flex items-center gap-space-xs py-space-xs px-space-sm rounded bg-surface-container text-on-surface-variant font-caption text-caption">
-                  <span class="material-symbols-outlined text-[16px] text-secondary">workspace_premium</span>
-                  <span class="font-medium">Certificado Nº CERT-2024-8841-TECH • Validez oficial Red Universitaria</span>
-                </div>
-              </div>
-              <div class="flex flex-col sm:flex-row items-center gap-space-sm pt-space-xs relative z-10">
-                <a href="#" data-certificado="CERT-2024-8841-TECH" class="btn-descargar-certificado w-full sm:w-auto inline-flex items-center justify-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md shadow-sm">
-                  <span class="material-symbols-outlined text-[18px]">download</span>
-                  <span>Descargar PDF</span>
-                </a>
-              </div>
-            </article>
-
-            <article class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow relative overflow-hidden">
-              <div class="absolute -right-4 -bottom-4 text-surface-container-high/40 pointer-events-none">
-                <span class="material-symbols-outlined text-[140px] leading-none select-none">verified_user</span>
-              </div>
-              <div class="flex flex-col gap-space-sm relative z-10">
-                <div class="flex flex-wrap items-center justify-between gap-space-xs">
-                  <span class="inline-flex items-center px-space-sm py-0.5 rounded font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant uppercase tracking-wider">
-                    Conferencia
-                  </span>
-                  <span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded font-label-sm text-label-sm bg-tertiary-container text-on-tertiary">
-                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                    Asistencia Verificada &amp; Aprobado
-                  </span>
-                </div>
-                <h3 class="font-headline-md text-headline-md text-on-surface mt-space-xs">
-                  Conferencia Magistral: Desafíos del Derecho Digital y Protección de Datos
-                </h3>
-                <div class="flex flex-col gap-space-xs bg-surface-container-low rounded-lg p-space-md mt-space-xs">
-                  <div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
-                    <span class="font-medium text-on-surface-variant">Asistencia confirmada</span>
-                    <span class="font-semibold text-tertiary-container">90% (8 de 8 horas lectivas)</span>
-                  </div>
-                  <div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                    <div class="bg-tertiary-container h-full rounded-full cert-progreso-90"></div>
-                  </div>
-                  <div class="flex items-center justify-between font-caption text-caption text-outline mt-space-xs">
-                    <span class="flex items-center gap-1">
-                      <span class="material-symbols-outlined text-[14px]">event_available</span>
-                      Finalizado el 28 Oct 2024
-                    </span>
-                    <span class="text-tertiary-container font-medium">Requisito acreditado</span>
-                  </div>
-                </div>
-                <div class="flex items-center gap-space-xs py-space-xs px-space-sm rounded bg-surface-container text-on-surface-variant font-caption text-caption">
-                  <span class="material-symbols-outlined text-[16px] text-secondary">workspace_premium</span>
-                  <span class="font-medium">Certificado Nº CERT-2024-6310-DIR • Firma Electrónica Avanzada</span>
-                </div>
-              </div>
-              <div class="flex flex-col sm:flex-row items-center gap-space-sm pt-space-xs relative z-10">
-                <a href="#" data-certificado="CERT-2024-6310-DIR" class="btn-descargar-certificado w-full sm:w-auto inline-flex items-center justify-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md shadow-sm">
-                  <span class="material-symbols-outlined text-[18px]">download</span>
-                  <span>Descargar PDF</span>
-                </a>
-              </div>
-            </article>
-          </div>
         </section>
 
         <!-- Modal de confirmación con formulario nativo -->

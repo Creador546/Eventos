@@ -89,11 +89,4 @@
     cancelBtn.addEventListener('click', closeCancellationModal);
   }
 
-  document.querySelectorAll('.btn-descargar-certificado').forEach((btn) => {
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      const codigo = this.dataset.certificado || 'CERTIFICADO';
-      showToast(`Preparando descarga de ${codigo}...`);
-    });
-  });
 })();

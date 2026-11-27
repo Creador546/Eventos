@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asistencia;
 use App\Models\Evento;
 use App\Models\Inscripcion;
+use App\Services\EmisionCertificados;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,13 +22,13 @@ class AsistenciaController extends Controller
                 ->where('id_evento', $idEvento)
                 ->firstOrFail();
 
-            $inscripciones = Inscripcion::with(['usuario', 'asistencia'])
+            $inscripciones = Inscripcion::with(['usuario', 'asistencia.certificado'])
                 ->where('id_evento', $evento->id_evento)
                 ->latest('fecha_inscripcion')
                 ->get();
         }
 
-        $asistencias = Asistencia::with(['inscripcion.usuario', 'inscripcion.evento', 'usuarioRegistro'])
+        $asistencias = Asistencia::with(['inscripcion.usuario', 'inscripcion.evento', 'usuarioRegistro', 'certificado'])
             ->when($idEvento !== null, function ($query) use ($idEvento) {
                 $query->whereHas('inscripcion', function ($q) use ($idEvento) {
                     $q->where('id_evento', $idEvento);
@@ -48,7 +49,7 @@ class AsistenciaController extends Controller
             'id_usuario_registro' => ['required', 'integer', 'exists:usuarios,id_usuario'],
         ]);
 
-        Asistencia::updateOrCreate(
+        $asistencia = Asistencia::updateOrCreate(
             ['id_inscripcion' => $inscripcion->id_inscripcion],
             [
                 'id_usuario_registro' => $validated['id_usuario_registro'],
@@ -56,6 +57,10 @@ class AsistenciaController extends Controller
                 'fecha_registro' => now(),
             ]
         );
+
+        if ($asistencia->presente) {
+            app(EmisionCertificados::class)->emitirParaEvento($inscripcion->evento);
+        }
 
         return back()->with('success', 'Asistencia registrada correctamente.');
     }

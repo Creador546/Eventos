@@ -2,34 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Models\Evento;
+use App\Services\EmisionCertificados;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class CertificadoSeeder extends Seeder
 {
     public function run(): void
     {
-        $now = now();
+        $emision = app(EmisionCertificados::class);
 
-        $asistenciasPresentes = DB::table('asistencias')
-            ->where('presente', 1)
-            ->orderBy('id_asistencia')
-            ->pluck('id_asistencia');
-
-        if ($asistenciasPresentes->isEmpty()) {
-            return;
-        }
-
-        foreach ($asistenciasPresentes as $idAsistencia) {
-            DB::table('certificados')->updateOrInsert(
-                ['id_asistencia' => $idAsistencia],
-                [
-                    'fecha_emision' => $now,
-                    'archivo_pdf'   => "certificados/certificado-asistencia-{$idAsistencia}.pdf",
-                    'created_at'    => $now,
-                    'updated_at'    => $now,
-                ]
-            );
-        }
+        Evento::where('estado', 'Finalizado')
+            ->get()
+            ->each(fn (Evento $evento) => $emision->emitirParaEvento($evento));
     }
 }

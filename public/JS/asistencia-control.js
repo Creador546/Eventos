@@ -37,7 +37,7 @@
     const quorum = total > 0 ? Math.round((presentes / total) * 100) : 0;
 
     if (confirmedDisplay) confirmedDisplay.textContent = String(presentes);
-    if (certificatesDisplay) certificatesDisplay.textContent = String(presentes);
+    if (certificatesDisplay) certificatesDisplay.textContent = String(filas.filter((tr) => tr.dataset.certificado === 'true').length);
     if (quorumDisplay) quorumDisplay.textContent = `${quorum}% de quorum total`;
     if (optAll) optAll.textContent = `Estado: Todos (${total})`;
     if (optPresent) optPresent.textContent = `Asistieron (${presentes})`;
@@ -73,9 +73,7 @@
     }
 
     if (certCell) {
-      certCell.innerHTML = presente
-        ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>Emitido</span></span>'
-        : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-[16px] text-outline">schedule</span><span>Pendiente</span></span>';
+      certCell.innerHTML = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap"><span class="material-symbols-outlined text-[16px] text-outline">schedule</span><span>Se actualizará al guardar</span></span>';
     }
   }
 
@@ -182,6 +180,7 @@
 
       await Promise.all(peticiones);
       mostrarToast('Asistencia guardada correctamente.');
+      window.location.reload();
     } catch (error) {
       console.error(error);
       mostrarToast(error.message || 'No se pudo guardar la asistencia.', true);

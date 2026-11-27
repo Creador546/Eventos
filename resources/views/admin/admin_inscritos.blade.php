@@ -148,6 +148,9 @@
                 'correo' => $correo,
                 'fecha_registro' => $fechaReg,
                 'presente' => $presente,
+                'certificado_emitido' => $presente
+                    && mb_strtolower((string) ($ins->evento?->estado ?? '')) === 'finalizado'
+                    && (bool) $item->certificado,
             ];
         });
     } elseif ($tieneInscripcionesBd) {
@@ -172,6 +175,9 @@
                 'correo' => $correo,
                 'fecha_registro' => $fechaReg,
                 'presente' => $presente,
+                'certificado_emitido' => $presente
+                    && mb_strtolower((string) ($ins->evento?->estado ?? '')) === 'finalizado'
+                    && (bool) $ins->asistencia?->certificado,
             ];
         });
     } else {
@@ -210,6 +216,7 @@
 
     $totalInscritos = $filas->count();
     $totalPresentes = $filas->where('presente', true)->count();
+    $totalCertificados = $filas->where('certificado_emitido', true)->count();
     $totalPendientes = $totalInscritos - $totalPresentes;
     $porcentajeCupo = min(100, round(($totalInscritos / $cupoEvento) * 100, 1));
     $porcentajeQuorum = $totalInscritos > 0 ? (int) round(($totalPresentes / $totalInscritos) * 100) : 0;
@@ -253,15 +260,27 @@
   </header>
 
   <!-- Barra lateral -->
+
   <aside id="sidebarPanel" class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-container-highest z-40 flex flex-col justify-between py-space-md transition-transform duration-200">
     <div class="flex flex-col gap-space-sm px-space-sm">
       <div class="px-space-md py-space-xs">
         <span class="font-caption text-caption text-on-surface-variant uppercase tracking-wider">Navegación Principal</span>
       </div>
       <nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary font-semibold">
-        <a class="flex items-center px-space-md py-2.5 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary font-semibold transition-all" data-path="gestion-eventos" href="{{ $urlPanelAdmin }}">Eventos</a>
-        <a class="flex items-center px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="usuarios" href="#">Usuarios</a>
-        <a class="flex items-center px-space-md py-2.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="reportes" href="#">Reportes</a>
+        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md transition-all {{ request()->routeIs('admin.dashboard') ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface' }}" data-path="gestion-eventos" href="{{ route('admin.dashboard') }}">
+          <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+          <span>Eventos</span>
+        </a>
+
+        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md transition-all {{ request()->routeIs('usuarios.*') ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface' }}" data-path="usuarios" href="{{ route('usuarios.index') }}">
+          <span class="material-symbols-outlined text-[20px]">group</span>
+          <span>Usuarios</span>
+        </a>
+
+        <a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg font-label-md text-label-md transition-all {{ request()->routeIs('admin.reportes.*') ? 'bg-primary-container text-on-primary font-semibold' : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface' }}" data-path="reportes" href="{{ route('admin.reportes.index') }}">
+          <span class="material-symbols-outlined text-[20px]">analytics</span>
+          <span>Reportes</span>
+        </a>
       </nav>
     </div>
 
@@ -272,7 +291,7 @@
       </div>
       <p class="font-caption text-caption text-outline mt-1">© {{ date('Y') }} Plataforma de Eventos Académicos</p>
     </div>
-  </aside>
+</aside>
 
   <!-- Contenido principal -->
   <div id="mainWrapper" class="pl-64 transition-all duration-200">
@@ -394,7 +413,7 @@
                 </div>
                 <div class="mt-2">
                   <div class="flex items-baseline gap-1">
-                    <span class="font-headline-md text-headline-md text-on-surface" id="certificatesCountDisplay">{{ $totalPresentes }}</span>
+                    <span class="font-headline-md text-headline-md text-on-surface" id="certificatesCountDisplay">{{ $totalCertificados }}</span>
                     <span class="font-body-sm text-body-sm text-on-surface-variant">listos</span>
                   </div>
                   <p class="font-caption text-caption text-on-surface-variant mt-1">
@@ -457,12 +476,14 @@
                 @foreach ($filas as $index => $fila)
                   @php
                     $esPresente = $fila['presente'];
+                    $certificadoEmitido = $fila['certificado_emitido'] ?? false;
                     $fondoFila = $index % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface-container-low/30';
                   @endphp
                   <tr class="fila-participante hover:bg-surface-container-lowest/80 transition-colors {{ $fondoFila }}"
                       data-status="{{ $esPresente ? 'present' : 'absent' }}"
                       data-student-id="{{ $fila['id_inscripcion'] }}"
                       data-inscripcion-id="{{ $fila['id_inscripcion'] }}"
+                      data-certificado="{{ $certificadoEmitido ? 'true' : 'false' }}"
                       data-usuario-registro="{{ auth()->user()->id_usuario ?? auth()->id() }}">
                     <td class="py-3 px-3 font-mono text-body-sm text-primary font-semibold whitespace-nowrap">
                       <span class="bg-surface-container-low px-2 py-1 rounded">{{ $fila['matricula'] }}</span>
@@ -491,7 +512,7 @@
                       </button>
                     </td>
                     <td class="py-3 px-3 pr-4 certificate-cell whitespace-nowrap">
-                      @if ($esPresente)
+                      @if ($certificadoEmitido)
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm whitespace-nowrap">
                           <span class="material-symbols-outlined text-[16px]">check_circle</span>
                           <span>Emitido</span>
@@ -499,7 +520,7 @@
                       @else
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap">
                           <span class="material-symbols-outlined text-[16px] text-outline">schedule</span>
-                          <span>Pendiente</span>
+                          <span>{{ $esPresente ? 'Pendiente de cierre' : 'Pendiente' }}</span>
                         </span>
                       @endif
                     </td>

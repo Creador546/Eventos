@@ -2,17 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Asistencia;
+use App\Models\Certificado;
 use App\Models\Evento;
 use App\Models\Inscripcion;
+use App\Services\EmisionCertificados;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use App\Models\Certificado;
+
 class InscripcionController extends Controller
 {
-public function index()
+    public function index()
     {
         $usuarioId = auth()->id();
+        $emision = app(EmisionCertificados::class);
+        $emision->emitirParaUsuario($usuarioId);
 
         $inscripciones = Inscripcion::with(['evento.categoria'])
             ->where('id_usuario', $usuarioId)
@@ -30,7 +36,9 @@ public function index()
               });
         })
         ->latest('fecha_emision')
-        ->get();
+        ->get()
+        ->filter(fn ($certificado) => $certificado->asistencia?->inscripcion?->estado === 'Inscrito'
+            && $emision->eventoFinalizado($certificado->asistencia?->inscripcion?->evento));
 
         return view('inscripciones.inscripciones_index', compact('inscripciones', 'certificados'));
     }
@@ -98,52 +106,84 @@ public function index()
         }
 
         return back()->with('success', 'Inscripción registrada correctamente.');
-
-        
     }
 
-   public function destroy(int $idInscripcion): RedirectResponse
-{
-    $idUsuario = auth()->id();
+    public function destroy(int $idInscripcion): RedirectResponse
+    {
+        $idUsuario = auth()->id();
 
-    if (!$idUsuario) {
-        return redirect()->route('login');
-    }
-
-    DB::transaction(function () use ($idInscripcion, $idUsuario) {
-        $inscripcion = Inscripcion::where('id_inscripcion', $idInscripcion)
-            ->where('id_usuario', $idUsuario)
-            ->lockForUpdate()
-            ->firstOrFail();
-
-        if ($inscripcion->evento) {
-            Evento::where('id_evento', $inscripcion->id_evento)
-                ->lockForUpdate()
-                ->first();
+        if (!$idUsuario) {
+            return redirect()->route('login');
         }
 
-        // Si prefieres cambiar estado en vez de borrar la fila, usa:
-        // $inscripcion->update(['estado' => 'Cancelada']);
-        $inscripcion->delete();
-    });
+        try {
+            DB::transaction(function () use ($idInscripcion, $idUsuario) {
+                $inscripcion = Inscripcion::where('id_inscripcion', $idInscripcion)
+                    ->where('id_usuario', $idUsuario)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-    return redirect()
-        ->route('inscripciones.index')
-        ->with('success', 'Inscripción cancelada correctamente.');
-}
+                if ($inscripcion->evento) {
+                    Evento::where('id_evento', $inscripcion->id_evento)
+                        ->lockForUpdate()
+                        ->first();
+                }
 
+                $asistencia = Asistencia::where('id_inscripcion', $inscripcion->id_inscripcion)
+                    ->lockForUpdate()
+                    ->first();
 
+                if ($asistencia) {
+                    if ((int) $asistencia->presente === 1) {
+                        throw new \RuntimeException('ASISTENCIA_CONFIRMADA');
+                    }
 
-//inscritos por evento
-public function inscritosPorEvento(int $idEvento): View
-{
-    $evento = Evento::where('id_evento', $idEvento)->firstOrFail();
+                    $tieneCertificado = Certificado::where('id_asistencia', $asistencia->id_asistencia)->exists();
 
-    $inscripciones = Inscripcion::with(['usuario', 'evento.categoria'])
-        ->where('id_evento', $evento->id_evento)
-        ->latest('fecha_inscripcion')
-        ->get();
+                    if ($tieneCertificado) {
+                        throw new \RuntimeException('TIENE_CERTIFICADO');
+                    }
 
-    return view('admin.admin_inscritos', compact('evento', 'inscripciones'));
-}
+                    $asistencia->delete();
+                }
+
+                $inscripcion->delete();
+            });
+
+            return redirect()
+                ->route('inscripciones.index')
+                ->with('success', 'Inscripción cancelada correctamente.');
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'ASISTENCIA_CONFIRMADA') {
+                return redirect()
+                    ->route('inscripciones.index')
+                    ->with('error', 'No se puede anular esta inscripción porque la asistencia ya está confirmada.');
+            }
+
+            if ($e->getMessage() === 'TIENE_CERTIFICADO') {
+                return redirect()
+                    ->route('inscripciones.index')
+                    ->with('error', 'No se puede anular esta inscripción porque tiene un certificado asociado.');
+            }
+
+            throw $e;
+        } catch (QueryException $e) {
+            return redirect()
+                ->route('inscripciones.index')
+                ->with('error', 'No se puede anular esta inscripción porque tiene registros relacionados (como asistencia o certificado).');
+        }
+    }
+
+    // inscritos por evento
+    public function inscritosPorEvento(int $idEvento): View
+    {
+        $evento = Evento::where('id_evento', $idEvento)->firstOrFail();
+
+        $inscripciones = Inscripcion::with(['usuario', 'evento.categoria', 'asistencia.certificado'])
+            ->where('id_evento', $evento->id_evento)
+            ->latest('fecha_inscripcion')
+            ->get();
+
+        return view('admin.admin_inscritos', compact('evento', 'inscripciones'));
+    }
 }
