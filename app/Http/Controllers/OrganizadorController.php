@@ -33,7 +33,7 @@ class OrganizadorController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $datos = $request->validate($this->reglas());
+        $datos = $request->validate($this->reglasCreacion(), $this->mensajes());
 
         Evento::create($this->datosEvento($datos) + ['id_usuario_creador' => auth()->id()]);
 
@@ -43,7 +43,7 @@ class OrganizadorController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $evento = $this->eventoPropio($id);
-        $datos = $request->validate($this->reglas());
+        $datos = $request->validate($this->reglasActualizacion(), $this->mensajes());
         $inscritos = $evento->inscripciones()->where('estado', 'Inscrito')->count();
 
         if ($datos['cupo'] < $inscritos) {
@@ -101,7 +101,20 @@ class OrganizadorController extends Controller
         return Evento::where('id_usuario_creador', auth()->id())->findOrFail($id);
     }
 
-    private function reglas(): array
+    private function reglasCreacion(): array
+    {
+        return [
+            'nombre' => ['required', 'string', 'max:150'],
+            'descripcion' => ['nullable', 'string', 'max:5000'],
+            'id_categoria' => ['required', 'exists:categorias,id_categoria'],
+            'fecha' => ['required', 'date', 'after_or_equal:today'],
+            'hora' => ['required', 'date_format:H:i'],
+            'lugar' => ['required', 'string', 'max:150'],
+            'cupo' => ['required', 'integer', 'min:1'],
+        ];
+    }
+
+    private function reglasActualizacion(): array
     {
         return [
             'nombre' => ['required', 'string', 'max:150'],
@@ -115,6 +128,13 @@ class OrganizadorController extends Controller
         ];
     }
 
+    private function mensajes(): array
+    {
+        return [
+            'fecha.after_or_equal' => 'La fecha del evento debe ser hoy o una fecha futura.',
+        ];
+    }
+
     private function datosEvento(array $datos): array
     {
         return [
@@ -125,7 +145,7 @@ class OrganizadorController extends Controller
             'hora' => $datos['hora'],
             'lugar' => $datos['lugar'],
             'cupo_maximo' => $datos['cupo'],
-            'estado' => $datos['estado'],
+            'estado' => $datos['estado'] ?? 'Activo',
         ];
     }
 }

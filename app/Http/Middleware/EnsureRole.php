@@ -9,8 +9,16 @@ class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles)
     {
-        abort_unless(in_array((string) $request->user()?->id_rol, $roles, true), 403);
+        $usuario = $request->user();
 
-        return $next($request);
+        foreach ($roles as $rol) {
+            [$nombre, $idAnterior] = array_pad(explode('|', $rol, 2), 2, null);
+
+            if ($usuario?->tieneRol($nombre, $idAnterior !== null ? (int) $idAnterior : null)) {
+                return $next($request);
+            }
+        }
+
+        abort(403);
     }
 }

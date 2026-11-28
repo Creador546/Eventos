@@ -59,13 +59,12 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-private function redirectByRole(Usuario $usuario)
-{
-    return match ((int) $usuario->id_rol) {
-        1 => redirect()->intended(route('admin.dashboard')),
-        2 => redirect()->intended(route('organizador.eventos.index')),
-        3 => redirect()->intended(route('estudiante.dashboard')),
-        default => redirect()->intended(route('estudiante.dashboard')),
-    };
-}
+    private function redirectByRole(Usuario $usuario)
+    {
+        return match (true) {
+            $usuario->tieneRol('Administrador', 1) => redirect()->intended(route('admin.dashboard')),
+            $usuario->tieneRol('Organizador', 2) => redirect()->intended(route('organizador.eventos.index')),
+            default => redirect()->intended(route('estudiante.dashboard')),
+        };
+    }
 }

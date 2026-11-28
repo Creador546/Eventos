@@ -152,4 +152,34 @@ class OrganizadorTest extends TestCase
         $this->delete("/organizador/eventos/{$evento->id_evento}")->assertStatus(405);
         $this->assertDatabaseHas('eventos', ['id_evento' => $evento->id_evento]);
     }
+
+    public function test_los_eventos_nuevos_siempre_son_activos_y_no_admiten_fechas_pasadas(): void
+    {
+        $organizador = $this->usuario(2, 'organizador-fecha@test.edu');
+        $categoria = $this->categoria();
+        $datos = [
+            'nombre' => 'Evento con estado inicial',
+            'descripcion' => 'Prueba',
+            'id_categoria' => $categoria,
+            'fecha' => now()->addDay()->toDateString(),
+            'hora' => '10:00',
+            'lugar' => 'Auditorio',
+            'cupo' => 30,
+            'estado' => 'Cancelado',
+        ];
+
+        $this->actingAs($organizador)
+            ->post(route('organizador.eventos.store'), $datos)
+            ->assertRedirect(route('organizador.eventos.index'));
+        $this->assertDatabaseHas('eventos', [
+            'nombre' => 'Evento con estado inicial',
+            'estado' => 'Activo',
+        ]);
+
+        $this->post(route('organizador.eventos.store'), array_merge($datos, [
+            'nombre' => 'Evento pasado',
+            'fecha' => now()->subDay()->toDateString(),
+        ]))->assertSessionHasErrors('fecha');
+        $this->assertDatabaseMissing('eventos', ['nombre' => 'Evento pasado']);
+    }
 }

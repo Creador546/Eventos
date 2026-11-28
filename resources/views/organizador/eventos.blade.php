@@ -533,7 +533,7 @@
         </div>
       </div>
 
-      <div>
+      <div id="estadoEventoContainer">
         <label for="evEstado" class="block font-label-sm text-label-sm text-on-surface mb-1">Estado</label>
         <select id="evEstado" name="estado" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
           @foreach (['Activo', 'Inactivo', 'Finalizado', 'Cancelado'] as $estadoOption)
@@ -542,10 +542,14 @@
         </select>
       </div>
 
+      <div id="estadoInicialEvento" class="rounded-lg bg-secondary-container px-3.5 py-2 text-body-sm text-on-secondary-container">
+        El estado inicial del evento será <strong>Activo</strong>.
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label for="evFecha" class="block font-label-sm text-label-sm text-on-surface mb-1">Fecha</label>
-          <input id="evFecha" name="fecha" type="date" value="{{ old('fecha') }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
+          <input id="evFecha" name="fecha" type="date" min="{{ now()->toDateString() }}" value="{{ old('fecha') }}" class="w-full rounded-lg bg-surface-container-low border border-outline-variant px-3.5 py-2 text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary">
         </div>
 
         <div>

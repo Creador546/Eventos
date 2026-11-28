@@ -66,6 +66,9 @@
   const form = document.getElementById('formEventoAdmin');
   const tituloModal = document.getElementById('modalEventoTitulo');
   const putSlot = document.getElementById('putMethodSlot');
+  const estadoContainer = document.getElementById('estadoEventoContainer');
+  const estadoInicial = document.getElementById('estadoInicialEvento');
+  const campoEstado = document.getElementById('evEstado');
   const urlStore = form?.dataset.urlStore || '#';
   const plantillaUpdate = form?.dataset.urlUpdate || '#';
 
@@ -79,6 +82,21 @@
     modal?.classList.remove('flex');
   }
 
+  function configurarCreacion() {
+    estadoContainer?.classList.add('hidden');
+    estadoInicial?.classList.remove('hidden');
+    if (campoEstado) {
+      campoEstado.value = 'Activo';
+      campoEstado.disabled = true;
+    }
+  }
+
+  function configurarEdicion() {
+    estadoContainer?.classList.remove('hidden');
+    estadoInicial?.classList.add('hidden');
+    if (campoEstado) campoEstado.disabled = false;
+  }
+
   document.getElementById('btnNuevoEvento')?.addEventListener('click', () => {
     if (tituloModal) tituloModal.textContent = 'Nuevo evento';
     if (form) {
@@ -88,8 +106,7 @@
     if (putSlot) putSlot.innerHTML = '';
     const campoCupo = document.getElementById('evCupo');
     if (campoCupo) campoCupo.value = 50;
-    const campoEstado = document.getElementById('evEstado');
-    if (campoEstado) campoEstado.value = 'Activo';
+    configurarCreacion();
     abrirModal();
   });
 
@@ -97,6 +114,7 @@
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       if (tituloModal) tituloModal.textContent = 'Editar evento';
+      configurarEdicion();
       if (form) form.action = plantillaUpdate.replace('__ID__', id);
       if (putSlot) putSlot.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
@@ -108,7 +126,6 @@
       document.getElementById('evCupo').value = btn.dataset.cupo || 50;
       document.getElementById('evCategoria').value = btn.dataset.categoria || '';
 
-      const campoEstado = document.getElementById('evEstado');
       if (campoEstado) {
         const valorEstado = (btn.dataset.estado || 'Activo').trim();
         const opcionCoincidente = Array.from(campoEstado.options).find(
@@ -126,4 +143,8 @@
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) cerrarModal();
   });
+
+  if (!putSlot?.querySelector('input[name="_method"]')) {
+    configurarCreacion();
+  }
 })();

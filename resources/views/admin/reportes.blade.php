@@ -195,7 +195,58 @@
               Monitoreo de rendimiento institucional, cupos, participación y emisión de certificados académicos.
             </p>
           </div>
+          <a href="{{ route('admin.reportes.pdf', request()->query()) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label-md text-label-md text-on-primary shadow-sm hover:bg-primary transition-colors">
+            <span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+            Descargar PDF
+          </a>
         </div>
+
+        <!-- Filtros aplicados a las estadísticas, gráficos y tabla -->
+        <form method="GET" action="{{ route('admin.reportes.index') }}" class="mb-space-lg rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">filter_alt</span>
+            <h2 class="font-headline-md text-headline-md text-on-surface">Filtros del reporte</h2>
+          </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
+            <div class="xl:col-span-2">
+              <label for="buscar" class="mb-1 block font-label-sm text-label-sm text-on-surface-variant">Buscar evento o lugar</label>
+              <input id="buscar" name="buscar" value="{{ $filtros['buscar'] ?? '' }}" placeholder="Ej. seminario, auditorio..." class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div>
+              <label for="categoria" class="mb-1 block font-label-sm text-label-sm text-on-surface-variant">Categoría</label>
+              <select id="categoria" name="categoria" class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Todas</option>
+                @foreach ($categorias as $categoria)
+                  <option value="{{ $categoria->id_categoria }}" @selected((string) ($filtros['categoria'] ?? '') === (string) $categoria->id_categoria)>{{ $categoria->nombre }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div>
+              <label for="estado" class="mb-1 block font-label-sm text-label-sm text-on-surface-variant">Estado</label>
+              <select id="estado" name="estado" class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Todos</option>
+                @foreach (['Activo', 'Inactivo', 'Finalizado', 'Cancelado'] as $estado)
+                  <option value="{{ $estado }}" @selected(($filtros['estado'] ?? '') === $estado)>{{ $estado }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div>
+              <label for="desde" class="mb-1 block font-label-sm text-label-sm text-on-surface-variant">Desde</label>
+              <input id="desde" name="desde" type="date" value="{{ $filtros['desde'] ?? '' }}" class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div>
+              <label for="hasta" class="mb-1 block font-label-sm text-label-sm text-on-surface-variant">Hasta</label>
+              <input id="hasta" name="hasta" type="date" value="{{ $filtros['hasta'] ?? '' }}" class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+          </div>
+          @if ($errors->has('hasta'))
+            <p class="mt-2 text-body-sm text-error">{{ $errors->first('hasta') }}</p>
+          @endif
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="submit" class="rounded-lg bg-primary-container px-4 py-2 font-label-md text-label-md text-on-primary hover:bg-primary">Aplicar filtros</button>
+            <a href="{{ route('admin.reportes.index') }}" class="rounded-lg bg-surface-container px-4 py-2 font-label-md text-label-md text-on-surface hover:bg-surface-container-high">Limpiar</a>
+          </div>
+        </form>
 
         <!-- 4 KPI Cards con datos reales -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg">
@@ -274,6 +325,70 @@
           </div>
         </div>
 
+        <!-- Gráficos construidos con datos reales del filtro -->
+        <div class="grid grid-cols-1 gap-space-lg xl:grid-cols-5 mb-space-lg">
+          <section class="xl:col-span-2 rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+            <div class="mb-5">
+              <h2 class="font-headline-md text-headline-md text-on-surface">Distribución por estado</h2>
+              <p class="font-caption text-caption text-on-surface-variant">Eventos incluidos en el reporte actual</p>
+            </div>
+            @php
+              $inicio = 0;
+              $segmentos = [];
+              foreach ($eventosPorEstado as $estadoGrafico) {
+                  $fin = $inicio + (($estadoGrafico['cantidad'] / max($totalEventos, 1)) * 100);
+                  $segmentos[] = "{$estadoGrafico['color']} {$inicio}% {$fin}%";
+                  $inicio = $fin;
+              }
+              $fondoDonut = count($segmentos) ? 'conic-gradient(' . implode(', ', $segmentos) . ')' : '#e0e3e5';
+            @endphp
+            <div class="flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+              <div class="relative h-44 w-44 rounded-full" style="background: {{ $fondoDonut }}">
+                <div class="absolute inset-7 flex flex-col items-center justify-center rounded-full bg-surface-container-lowest">
+                  <strong class="font-headline-lg text-headline-lg text-primary">{{ $totalEventos }}</strong>
+                  <span class="font-caption text-caption text-on-surface-variant">eventos</span>
+                </div>
+              </div>
+              <div class="min-w-44 space-y-3">
+                @forelse ($eventosPorEstado as $estadoGrafico)
+                  <div class="flex items-center justify-between gap-5 text-body-sm">
+                    <span class="flex items-center gap-2"><span class="h-3 w-3 rounded-full" style="background: {{ $estadoGrafico['color'] }}"></span>{{ $estadoGrafico['nombre'] }}</span>
+                    <strong>{{ $estadoGrafico['cantidad'] }}</strong>
+                  </div>
+                @empty
+                  <p class="text-body-sm text-on-surface-variant">No hay datos para graficar.</p>
+                @endforelse
+              </div>
+            </div>
+          </section>
+
+          <section class="xl:col-span-3 rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+            <div class="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 class="font-headline-md text-headline-md text-on-surface">Eventos con mayor demanda</h2>
+                <p class="font-caption text-caption text-on-surface-variant">Inscripciones activas por evento</p>
+              </div>
+              <span class="material-symbols-outlined text-primary text-[28px]">bar_chart</span>
+            </div>
+            <div class="space-y-4">
+              @forelse ($eventosDestacados as $eventoDestacado)
+                @php $porcentajeDemanda = round(($eventoDestacado->total_inscritos / $maximoInscritos) * 100); @endphp
+                <div>
+                  <div class="mb-1.5 flex items-center justify-between gap-4 text-body-sm">
+                    <span class="truncate font-medium text-on-surface" title="{{ $eventoDestacado->nombre }}">{{ $eventoDestacado->nombre }}</span>
+                    <strong class="whitespace-nowrap text-primary">{{ $eventoDestacado->total_inscritos }} inscritos</strong>
+                  </div>
+                  <div class="h-3 overflow-hidden rounded-full bg-surface-container-high">
+                    <div class="h-full rounded-full bg-secondary transition-all" style="width: {{ $porcentajeDemanda }}%"></div>
+                  </div>
+                </div>
+              @empty
+                <div class="flex min-h-40 items-center justify-center text-body-sm text-on-surface-variant">No hay eventos para mostrar.</div>
+              @endforelse
+            </div>
+          </section>
+        </div>
+
         <!-- Tabla Detallada por Evento -->
         <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
           <div class="p-space-md bg-surface-container-lowest flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-space-md">
@@ -282,22 +397,7 @@
               <span class="font-caption text-caption text-on-surface-variant">Historial consolidado con aforos, tasas de asistencia y acreditaciones</span>
             </div>
 
-            <!-- Filtros y búsqueda -->
-            <div class="flex flex-wrap items-center gap-space-sm">
-              <div class="relative flex-1 sm:w-64">
-                <span class="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-outline">search</span>
-                <input class="w-full pl-9 pr-3 py-2 bg-surface-container-low text-on-surface font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" id="tableSearch" placeholder="Buscar por evento o categoría..." type="text">
-              </div>
-              <div class="relative">
-                <select aria-label="Filtrar por estado" class="pl-3 pr-8 py-2 bg-surface-container-low text-on-surface font-label-md text-label-md rounded-lg focus:outline-none focus:ring-2 focus:ring-primary appearance-none cursor-pointer" id="statusFilter">
-                  <option value="ALL">Todos los estados</option>
-                  <option value="activo">Activo</option>
-                  <option value="finalizado">Finalizado</option>
-                  <option value="cancelado">Cancelado</option>
-                </select>
-                <span class="material-symbols-outlined absolute right-2 top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
-              </div>
-            </div>
+            <span class="font-caption text-caption text-on-surface-variant">{{ $totalEventos }} resultados según los filtros aplicados</span>
           </div>
 
           <div class="overflow-x-auto">

@@ -38,7 +38,7 @@ class CertificadoController extends Controller
         $propietarioId = $inscripcion?->id_usuario;
         $evento = $inscripcion?->evento;
         abort_unless(
-            (int) auth()->user()->id_rol === 3
+            auth()->user()->tieneRol('Estudiante', 3)
             && (int) $propietarioId === (int) auth()->id()
             && $inscripcion?->estado === 'Inscrito'
             && (bool) $certificado->asistencia?->presente
@@ -84,7 +84,7 @@ class CertificadoController extends Controller
 
         $inscripcion = $certificado->asistencia?->inscripcion;
         abort_unless(
-            (int) auth()->user()->id_rol === 3
+            auth()->user()->tieneRol('Estudiante', 3)
             && (int) ($inscripcion?->id_usuario) === (int) auth()->id()
             && $inscripcion?->estado === 'Inscrito'
             && (bool) $certificado->asistencia?->presente

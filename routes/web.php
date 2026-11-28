@@ -13,10 +13,11 @@ use Illuminate\Support\Facades\Route;
 
 // Redirección según rol del usuario autenticado
 Route::get('/home', function () {
-    return match ((int) auth()->user()->id_rol) {
-        1 => redirect()->route('admin.dashboard'),
-        2 => redirect()->route('organizador.eventos.index'),
-        3 => redirect()->route('estudiante.dashboard'),
+    $usuario = auth()->user();
+
+    return match (true) {
+        $usuario->tieneRol('Administrador', 1) => redirect()->route('admin.dashboard'),
+        $usuario->tieneRol('Organizador', 2) => redirect()->route('organizador.eventos.index'),
         default => redirect()->route('estudiante.dashboard'),
     };
 })->middleware('auth')->name('home');
@@ -34,7 +35,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Rutas protegidas por sesión
 Route::middleware('auth')->group(function () {
-    Route::middleware('role:1')->group(function () {
+    Route::middleware('role:Administrador|1')->group(function () {
         Route::get('/admin/panel', fn () => view('admin.admin_dashboard'))->name('admin.dashboard');
         Route::get('/admin/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
         Route::post('/admin/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
@@ -42,6 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admin/usuarios/{usuario}/estado', [UsuarioController::class, 'toggleEstado'])->name('usuarios.estado');
         Route::delete('/admin/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->name('usuarios.destroy');
         Route::get('/admin/reportes', [ReporteController::class, 'index'])->name('admin.reportes.index');
+        Route::get('/admin/reportes/pdf', [ReporteController::class, 'pdf'])->name('admin.reportes.pdf');
 
         Route::post('/eventos', [EventoController::class, 'store'])->name('eventos.store');
         Route::put('/eventos/{id}', [EventoController::class, 'update'])->name('eventos.update');
@@ -52,7 +54,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/asistencias/{idInscripcion}', [AsistenciaController::class, 'store'])->name('asistencias.store');
     });
 
-    Route::middleware('role:2')->group(function () {
+    Route::middleware('role:Organizador|2')->group(function () {
         Route::get('/organizador/eventos', [OrganizadorController::class, 'index'])->name('organizador.eventos.index');
         Route::post('/organizador/eventos', [OrganizadorController::class, 'store'])->name('organizador.eventos.store');
         Route::put('/organizador/eventos/{id}', [OrganizadorController::class, 'update'])->name('organizador.eventos.update');
@@ -60,7 +62,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/organizador/eventos/{id}/inscritos/{inscripcion}/asistencia', [OrganizadorController::class, 'asistencia'])->name('organizador.eventos.asistencia');
     });
 
-    Route::middleware('role:3')->group(function () {
+    Route::middleware('role:Estudiante|3')->group(function () {
         Route::get('/estudiante', [EventoController::class, 'dashboardEstudiante'])->name('estudiante.dashboard');
         Route::get('/eventos/{id}', [EventoController::class, 'show'])->name('eventos.show');
         Route::get('/inscripciones', [InscripcionController::class, 'index'])->name('inscripciones.index');

@@ -57,7 +57,7 @@ class EventoController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate(
-            $this->reglasEvento(),
+            $this->reglasCreacion(),
             $this->mensajesEvento()
         );
 
@@ -72,7 +72,7 @@ class EventoController extends Controller
             'hora' => $validated['hora'],
             'lugar' => $validated['lugar'] ?? 'Campus Universitario',
             'cupo_maximo' => $validated['cupo'],
-            'estado' => $validated['estado'] ?? 'Activo',
+            'estado' => 'Activo',
         ]);
 
         return redirect()
@@ -85,7 +85,7 @@ class EventoController extends Controller
         $evento = Evento::findOrFail($id);
 
         $validated = $request->validate(
-            $this->reglasEvento(),
+            $this->reglasActualizacion(),
             $this->mensajesEvento()
         );
 
@@ -124,7 +124,20 @@ class EventoController extends Controller
         }
     }
 
-    private function reglasEvento(): array
+    private function reglasCreacion(): array
+    {
+        return [
+            'nombre' => ['required', 'string', 'max:255'],
+            'id_categoria' => ['required', 'exists:categorias,id_categoria'],
+            'cupo' => ['required', 'integer', 'min:1'],
+            'fecha' => ['required', 'date', 'after_or_equal:today'],
+            'hora' => ['required', 'date_format:H:i'],
+            'lugar' => ['nullable', 'string', 'max:255'],
+            'descripcion' => ['nullable', 'string'],
+        ];
+    }
+
+    private function reglasActualizacion(): array
     {
         return [
             'nombre' => ['required', 'string', 'max:255'],
@@ -150,6 +163,7 @@ class EventoController extends Controller
             'cupo.min' => 'El cupo máximo debe ser de al menos 1.',
             'fecha.required' => 'La fecha del evento es obligatoria.',
             'fecha.date' => 'Ingresa una fecha válida.',
+            'fecha.after_or_equal' => 'La fecha del evento debe ser hoy o una fecha futura.',
             'hora.required' => 'La hora del evento es obligatoria.',
             'hora.date_format' => 'La hora debe tener el formato HH:MM (por ejemplo, 14:30).',
         ];
